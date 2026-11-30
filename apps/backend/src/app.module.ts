@@ -7,6 +7,8 @@ import { RedisModule } from './modules/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { EstimatesDraftModule } from './modules/estimates/estimates-draft.module';
+import { CatalogMatcherModule } from './modules/catalog/catalog-matcher.module';
 
 @Module({
   imports: [
@@ -25,7 +27,9 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     RedisModule,
     AuthModule,
     UsersModule,
-    CatalogModule
+    CatalogModule,
+    EstimatesDraftModule,
+    CatalogMatcherModule
   ],
 })
 export class AppModule {}

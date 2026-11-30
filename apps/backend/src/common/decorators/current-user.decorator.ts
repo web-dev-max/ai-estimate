@@ -1,10 +1,16 @@
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { Request } from 'express';
-import { AuthenticatedUser } from '../../modules/auth/interfaces/jwt-payload.interface';
+import {
+  createParamDecorator,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { AuthenticatedUser } from '../../modules/auth/interfaces/jwt-payload.interface';
 
 export const CurrentUser = createParamDecorator(
-  (_data: undefined, ctx: ExecutionContext): AuthenticatedUser => {
-    const request = ctx.switchToHttp().getRequest<Request & { user: AuthenticatedUser }>();
+  (_data: unknown, context: ExecutionContext): AuthenticatedUser => {
+    const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
+    if (!request.user?.userId) {
+      throw new UnauthorizedException('Требуется авторизация');
+    }
     return request.user;
   },
 );

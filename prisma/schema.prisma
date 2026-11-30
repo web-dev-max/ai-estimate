@@ -296,6 +296,7 @@ model EstimateItem {
   priceSourceDetail String? @map("price_source_detail") @db.VarChar(32)
   priceListItemId   String? @map("price_list_item_id") @db.Uuid
   position          Int
+  coefficient       Decimal @default(1) @db.Decimal(6, 3)
 
   estimate      Estimate       @relation(fields: [estimateId], references: [id], onDelete: Cascade)
   service       Service?       @relation(fields: [serviceId], references: [id])
@@ -335,6 +336,7 @@ model EstimateMaterial {
   totalPrice  Decimal    @map("total_price") @db.Decimal(14, 2)
   source      ItemSource
   position    Int
+  coefficient Decimal @default(1) @db.Decimal(6, 3)
 
   estimate Estimate  @relation(fields: [estimateId], references: [id], onDelete: Cascade)
   material Material? @relation(fields: [materialId], references: [id])

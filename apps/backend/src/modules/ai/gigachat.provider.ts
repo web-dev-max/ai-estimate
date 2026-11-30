@@ -3,14 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { ILlmJsonRequest, ILlmJsonResult, ILlmProvider } from './llm-provider';
 import { IChatResponse, ITokenCache } from './interface';
-import { cleanSchema, sleep, stripFences } from '../../common/utils/helpFuncAI';
-import { USER_AGENT } from '../../common/constant';
+import { cleanSchema, sleep, stripFences, describeError } from '../../common/utils/helpFuncAI';
+import { ATTEMPT_TIMEOUT_MS, MAX_TOKENS_CEILING, TOTAL_BUDGET_MS, USER_AGENT } from '../../common/constant';
 
 @Injectable()
 export class GigaChatProvider implements ILlmProvider {
   readonly name = 'gigachat';
   readonly model: string;
-  /** Freemium физлица генерирует в один поток. */
   readonly maxConcurrency = 1;
 
   private readonly logger = new Logger(GigaChatProvider.name);
@@ -18,6 +17,7 @@ export class GigaChatProvider implements ILlmProvider {
   private readonly scope: string;
   private readonly oauthUrl: string;
   private readonly apiUrl: string;
+  private readonly strict: boolean;
 
   private token: ITokenCache | null = null;
   private tokenPromise: Promise<string> | null = null;
@@ -31,6 +31,11 @@ export class GigaChatProvider implements ILlmProvider {
       config.get<string>('GIGACHAT_OAUTH_URL') ??
       'https://ngw.devices.sberbank.ru:9443/api/v2/oauth';
     this.apiUrl = config.get<string>('GIGACHAT_API_URL') ?? 'https://api.giga.chat/v1';
+    this.strict = (config.get<string>('GIGACHAT_STRICT') ?? 'true') !== 'false';
+
+    if (!process.env.NODE_EXTRA_CA_CERTS) {
+      this.logger.warn('NODE_EXTRA_CA_CERTS не задан — TLS до Сбера не пройдёт');
+    }
   }
 
   completeJson<T>(
@@ -50,21 +55,23 @@ export class GigaChatProvider implements ILlmProvider {
     parse: (raw: unknown) => T,
   ): Promise<ILlmJsonResult<T>> {
     const started = Date.now();
+    let maxTokens = req.maxTokens;
     let lastError: unknown = null;
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
         let token = await this.getToken();
-        let res = await this.chat(token, req);
+        let res = await this.chat(token, req, maxTokens);
 
         if (res.status === 401) {
           this.token = null;
           token = await this.getToken();
-          res = await this.chat(token, req);
+          res = await this.chat(token, req, maxTokens);
         }
 
         if (!res.ok) {
           const body = (await res.text()).slice(0, 400);
+          this.logger.error(`GigaChat ${res.status}: ${body}`);
           if (res.status === 429 || res.status >= 500) {
             lastError = new Error(`HTTP ${res.status}: ${body}`);
             await sleep(400 * attempt);
@@ -86,14 +93,28 @@ export class GigaChatProvider implements ILlmProvider {
             'GigaChat: запрос отклонён тематическими ограничениями',
           );
         }
+
         if (choice?.finish_reason === 'length') {
-          lastError = new Error('ответ обрезан по max_tokens');
-          await sleep(300);
+          const tail = (choice?.message?.content ?? '').slice(-200);
+          this.logger.error(`truncated: completion_tokens=${usage.completionTokens}, max_tokens=${maxTokens}, tail=${JSON.stringify(tail)}`,);
+
+          // Настоящая обрезка — когда упёрлись в лимит. Если токенов сильно
+          // меньше лимита, модель оборвала генерацию сама: ретрай не поможет.
+          if (usage.completionTokens < maxTokens * 0.9) {
+            throw new ServiceUnavailableException(`GigaChat: генерация оборвалась на ${usage.completionTokens} токенах при лимите ${maxTokens}. Проверьте JSON-схему запроса.`,);
+          }
+
+          lastError = new Error(`truncated: ${usage.completionTokens} tokens at limit ${maxTokens}`,);
+          maxTokens = Math.min(maxTokens * 2, MAX_TOKENS_CEILING);
+          if (Date.now() - started > TOTAL_BUDGET_MS) break;
           continue;
         }
 
         const content = choice?.message?.content ?? '';
         if (!content.trim()) {
+          this.logger.error(
+            `empty content: finish_reason=${choice?.finish_reason}, usage=${JSON.stringify(usage)}`,
+          );
           lastError = new Error('пустой content');
           await sleep(300);
           continue;
@@ -109,16 +130,30 @@ export class GigaChatProvider implements ILlmProvider {
       } catch (err) {
         if (err instanceof ServiceUnavailableException) throw err;
         lastError = err;
-        if (attempt < 2) await sleep(400);
+        if (attempt < 2 && Date.now() - started < TOTAL_BUDGET_MS) {
+          await sleep(400);
+        } else {
+          break;
+        }
       }
     }
 
-    throw new ServiceUnavailableException(
-      `GigaChat: исчерпаны попытки (${String(lastError)})`,
-    );
+    const detail = describeError(lastError);
+    this.logger.error(`GigaChat unavailable: ${detail}`);
+    throw new ServiceUnavailableException(`GigaChat: ${detail}`);
   }
 
-  private chat(token: string, req: ILlmJsonRequest): Promise<Response> {
+  private chat(
+    token: string,
+    req: ILlmJsonRequest,
+    maxTokens: number,
+  ): Promise<Response> {
+    const responseFormat: Record<string, unknown> = {
+      type: 'json_schema',
+      schema: cleanSchema(req.jsonSchema),
+    };
+    if (this.strict) responseFormat.strict = true;
+
     return fetch(`${this.apiUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -128,7 +163,7 @@ export class GigaChatProvider implements ILlmProvider {
         'User-Agent': USER_AGENT,
         'X-Request-ID': randomUUID(),
       },
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
       body: JSON.stringify({
         model: this.model,
         messages: [
@@ -136,13 +171,9 @@ export class GigaChatProvider implements ILlmProvider {
           { role: 'user', content: req.user },
         ],
         temperature: 0,
-        max_tokens: req.maxTokens,
+        max_tokens: maxTokens,
         stream: false,
-        response_format: {
-          type: 'json_schema',
-          schema: cleanSchema(req.jsonSchema),
-          strict: true,
-        },
+        response_format: responseFormat,
       }),
     });
   }
@@ -189,7 +220,7 @@ export class GigaChatProvider implements ILlmProvider {
       accessToken: json.access_token,
       expiresAt: rawExpiry < 1_000_000_000_000 ? rawExpiry * 1000 : rawExpiry,
     };
-    this.logger.log('GigaChat access token обновлён');
+    this.logger.log('GigaChat access token updated');
     return this.token.accessToken;
   }
 }

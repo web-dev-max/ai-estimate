@@ -1,21 +1,26 @@
-import { DraftLine, DraftQuestion } from "../../modules/materials/estimates/draft.types";
+import { BadRequestException } from "@nestjs/common";
+import { Prisma } from "../../database/generated/prisma/client";
+import { DraftLine, DraftQuestion, Numeric } from "../../modules/estimates/draft.types";
+import { HALF_UP, MONEY_DP } from "../constant";
+
 /** Чистая функция: одна строка черновика -> один вопрос либо null. */
 export function lineQuestion(line: DraftLine, itemIndex: number): DraftQuestion | null {
   const title = line.serviceName ?? line.serviceQuery;
+  const unit = line.unitName ?? line.unitCode;
 
   switch (line.status) {
     case 'needs_quantity':
       return {
         code: 'missing_quantity',
         itemIndex,
-        text: `Какой объём работы «${line.serviceQuery}»? Укажите число в ${line.unitCode ?? 'подходящей единице'}.`,
+        text: `Какой объём работы «${line.serviceQuery}»? Укажите число в ${unit ?? 'подходящей единице'}.`,
       };
 
     case 'needs_unit':
       return {
         code: 'needs_unit',
         itemIndex,
-        text: `Работа «${title}» считается в ${line.unitCode}, а в тексте указано ${line.requestedUnitCode}. Подтвердите единицу или уточните объём.`,
+        text: `«${title}» в каталоге считается в ${unit}, но распознана единица ${line.requestedUnitName ?? line.requestedUnitCode}. Подтвердите единицу или уточните объём.`,
       };
 
     case 'unmatched':
@@ -37,10 +42,25 @@ export function lineQuestion(line: DraftLine, itemIndex: number): DraftQuestion 
       return {
         code: 'no_price',
         itemIndex,
-        text: `Для «${title}» нет расценки в вашем прайсе и справочнике. Укажите цену за ${line.unitCode ?? 'единицу'}.`,
+        text: `Для «${title}» нет расценки в вашем прайсе и справочнике. Укажите цену за ${unit ?? 'единицу'}.`,
       };
 
     case 'priced':
       return null;
   }
 }
+
+export function toDecimal(value: Numeric, field: string): Prisma.Decimal {
+  if (value instanceof Prisma.Decimal) return value;
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    throw new BadRequestException(`${field}: недопустимое число`);
+  }
+  try {
+    return new Prisma.Decimal(value);
+  } catch {
+    throw new BadRequestException(`${field}: некорректное числовое значение`);
+  }
+}
+
+export const roundMoney = (value: Prisma.Decimal): Prisma.Decimal =>
+  value.toDecimalPlaces(MONEY_DP, HALF_UP);

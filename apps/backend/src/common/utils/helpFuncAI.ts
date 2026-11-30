@@ -6,6 +6,15 @@ export function stripFences(text: string): string {
   return match ? match[1] : trimmed;
 }
 
+export function describeError(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+    const detail = cause?.code ?? cause?.message;
+    return detail ? `${error.message} [${detail}]` : error.message;
+  }
+  return String(error);
+}
+
 export function cleanSchema(schema: Record<string, unknown>): Record<string, unknown> {
   const copy = { ...schema };
   delete copy.$schema;

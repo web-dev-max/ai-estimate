@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import type { DraftLine, DraftQuestion } from './draft.types';
-import { MAX_QUESTIONS } from '../../../common/constant';
-import { lineQuestion } from '../../../common/utils/estimatesLineQuestion';
+import { MAX_QUESTIONS } from '../../common/constant';
+import { lineQuestion } from '../../common/utils/estimatesLineQuestion';
 
 @Injectable()
 export class QuestionEngineService {

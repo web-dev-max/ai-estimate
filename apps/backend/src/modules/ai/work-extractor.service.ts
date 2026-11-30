@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
-  ESTIMATE_EXTRACTION_JSON_SCHEMA,
+  ESTIMATE_EXTRACTION_WIRE_SCHEMA,
   estimateExtractionSchema,
   type EstimateExtraction,
 } from '@ai-smeta/validation';
@@ -37,7 +37,7 @@ export class WorkExtractorService {
           system: EXTRACTION_SYSTEM_PROMPT,
           user: buildExtractionUserMessage(input),
           schemaName: 'EstimateExtraction',
-          jsonSchema: ESTIMATE_EXTRACTION_JSON_SCHEMA,
+          jsonSchema: ESTIMATE_EXTRACTION_WIRE_SCHEMA,
           maxTokens: 3000,
         },
         (raw) => estimateExtractionSchema.parse(raw),
