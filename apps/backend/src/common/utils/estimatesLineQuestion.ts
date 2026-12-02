@@ -1,7 +1,8 @@
 import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "../../database/generated/prisma/client";
-import { DraftLine, DraftQuestion, Numeric } from "../../modules/estimates/draft.types";
+import { Decimalish, DraftLine, DraftQuestion, ItemSourceValue, Numeric, SerializedEstimate, SerializedEstimateInput, SerializedItem, SerializedItemInput } from "../../modules/estimates/draft.types";
 import { HALF_UP, MONEY_DP } from "../constant";
+import { PriceSource } from "../../modules/pricing/interface";
 
 /** Чистая функция: одна строка черновика -> один вопрос либо null. */
 export function lineQuestion(line: DraftLine, itemIndex: number): DraftQuestion | null {
@@ -64,3 +65,49 @@ export function toDecimal(value: Numeric, field: string): Prisma.Decimal {
 
 export const roundMoney = (value: Prisma.Decimal): Prisma.Decimal =>
   value.toDecimalPlaces(MONEY_DP, HALF_UP);
+
+/** enum ItemSource имеет 4 значения, резолвер возвращает 5 — деталь уходит в priceSourceDetail. */
+export function mapSource(source: PriceSource): ItemSourceValue {
+  switch (source) {
+    case 'personal':
+      return 'personal';
+    case 'organization':
+      return 'organization';
+    case 'manual':
+      return 'manual';
+    case 'system_regional':
+    case 'system_national':
+      return 'system';
+  }
+}
+
+const money = (value: Decimalish): string => new Prisma.Decimal(value).toFixed(2);
+const quantity = (value: Decimalish): string => new Prisma.Decimal(value).toFixed(3);
+const coefficient = (value: Decimalish): string => new Prisma.Decimal(value).toFixed(3);
+
+function serializeItem(item: SerializedItemInput): SerializedItem {
+  return {
+    ...item,
+    quantity: quantity(item.quantity),
+    unitPrice: money(item.unitPrice),
+    coefficient: coefficient(item.coefficient),
+    totalPrice: money(item.totalPrice),
+  };
+}
+
+/** Единый денежный контракт: деньги — 2 знака, количество и коэффициент — 3. */
+export function serializeEstimate(estimate: SerializedEstimateInput): SerializedEstimate {
+  return {
+    ...estimate,
+    workTotal: money(estimate.workTotal),
+    materialTotal: money(estimate.materialTotal),
+    discountTotal: money(estimate.discountTotal),
+    grandTotal: money(estimate.grandTotal),
+    items: (estimate.items ?? []).map(serializeItem),
+    materials: (estimate.materials ?? []).map(serializeItem),
+  };
+}
+
+export function serializeEstimateListItem<T extends { grandTotal: Decimalish }>(row: T) {
+  return { ...row, grandTotal: money(row.grandTotal) };
+}

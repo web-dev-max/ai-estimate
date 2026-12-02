@@ -337,6 +337,32 @@ async function main() {
     create: { email: 'master@test.local', status: 'active' },
   });
 
+  // 11. Справочник материалов (цен нет — цена материала всегда ручной ввод)
+  const materialsData = [
+    { code: 'tile_glue', name: 'Клей плиточный, мешок 25 кг', unit: 'pcs' },
+    { code: 'tile_grout', name: 'Затирка для швов, 2 кг', unit: 'pcs' },
+    { code: 'primer_deep', name: 'Грунтовка глубокого проникновения, 10 л', unit: 'pcs' },
+    { code: 'paint_wall_white', name: 'Краска интерьерная белая, 10 л', unit: 'pcs' },
+    { code: 'wallpaper_roll', name: 'Обои флизелиновые, рулон', unit: 'pcs' },
+    { code: 'putty_finish', name: 'Шпаклёвка финишная, мешок 20 кг', unit: 'pcs' },
+    { code: 'plaster_gypsum', name: 'Штукатурка гипсовая, мешок 30 кг', unit: 'pcs' },
+    { code: 'screed_mix', name: 'Смесь для стяжки, мешок 25 кг', unit: 'pcs' },
+    { code: 'cable_vvg_3x2_5', name: 'Кабель ВВГнг 3×2,5', unit: 'm_p' },
+    { code: 'socket_mechanism', name: 'Розетка скрытой установки', unit: 'pcs' },
+    { code: 'pipe_ppr_20', name: 'Труба PPR 20 мм', unit: 'm_p' },
+    { code: 'laminate_33', name: 'Ламинат 33 класс', unit: 'm2' },
+  ];
+
+  for (const m of materialsData) {
+    const unitId = unitMap[m.unit];
+    if (!unitId) throw new Error(`Сид: неизвестная единица "${m.unit}"`);
+    await prisma.material.upsert({
+      where: { code: m.code },
+      update: { name: m.name, unitId },
+      create: { code: m.code, name: m.name, unitId },
+    });
+  }
+
   await prisma.messengerAccount.upsert({
     where: { provider_externalUserId: { provider: 'telegram', externalUserId: '123456789' } },
     update: {},

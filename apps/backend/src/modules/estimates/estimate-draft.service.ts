@@ -145,7 +145,7 @@ export class EstimateDraftService {
     };
   }
 
-  private async assertOrganizationAccess(
+  async assertOrganizationAccess(
     organizationId: string,
     userId: string,
   ): Promise<void> {

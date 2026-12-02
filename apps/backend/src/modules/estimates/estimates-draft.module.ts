@@ -8,11 +8,25 @@ import { EstimateDraftService } from './estimate-draft.service';
 import { EstimatesDraftController } from './estimates-draft.controller';
 import { QuestionEngineService } from './question-engine.service';
 import { EstimateCalculatorService } from './estimate-calculator.service';
+import { EstimatesController } from './estimates.controller';
+import { EstimatesService } from './estimates.service';
 
 @Module({
   imports: [PrismaModule, AiModule, CatalogMatcherModule, PricingModule],
-  controllers: [EstimatesDraftController],
-  providers: [QuestionEngineService, EstimateDraftService, ConversationStateService, EstimateCalculatorService],
-  exports: [EstimateDraftService, ConversationStateService, QuestionEngineService, EstimateCalculatorService],
+  controllers: [EstimatesDraftController, EstimatesController],
+  providers: [
+    QuestionEngineService,
+    EstimateCalculatorService,
+    EstimateDraftService,
+    EstimatesService,
+    ConversationStateService,
+  ],
+  exports: [
+    EstimateDraftService,
+    EstimateCalculatorService,
+    EstimatesService,
+    ConversationStateService,
+    QuestionEngineService,
+  ],
 })
 export class EstimatesDraftModule {}

@@ -109,3 +109,70 @@ export interface CalculationResult {
   discountTotal: string;
   grandTotal: string;
 }
+
+export type ItemSourceValue = 'system' | 'personal' | 'organization' | 'manual';
+
+export type Decimalish = Prisma.Decimal | string | number;
+
+export interface SerializedItemInput {
+  id: string;
+  estimateId: string;
+  description: string;
+  quantity: Decimalish;
+  unitId: string;
+  unitPrice: Decimalish;
+  coefficient: Decimalish;
+  totalPrice: Decimalish;
+  source: string;
+  position: number;
+  serviceId?: string | null;
+  materialId?: string | null;
+  priceSourceDetail?: string | null;
+  priceListItemId?: string | null;
+  unit?: { id: string; code: string; name: string };
+}
+
+export interface SerializedEstimateInput {
+  id: string;
+  userId: string;
+  organizationId: string | null;
+  title: string;
+  customerName: string | null;
+  locationId: string | null;
+  status: string;
+  workTotal: Decimalish;
+  materialTotal: Decimalish;
+  discountTotal: Decimalish;
+  grandTotal: Decimalish;
+  discountKind?: string | null;
+  discountValue?: Decimalish | null;
+  currency: string;
+  createdAt: Date;
+  updatedAt: Date;
+  items?: SerializedItemInput[];
+  materials?: SerializedItemInput[];
+  location?: { id: string; code: string; name: string } | null;
+}
+
+export type SerializedItem = Omit<
+  SerializedItemInput,
+  'quantity' | 'unitPrice' | 'coefficient' | 'totalPrice'
+> & {
+  quantity: string;
+  unitPrice: string;
+  coefficient: string;
+  totalPrice: string;
+};
+
+/** На выходе items и materials всегда массивы — потребитель не проверяет undefined. */
+export type SerializedEstimate = Omit<
+  SerializedEstimateInput,
+  'workTotal' | 'materialTotal' | 'discountTotal' | 'grandTotal' | 'items' | 'materials'
+> & {
+  workTotal: string;
+  materialTotal: string;
+  discountTotal: string;
+  grandTotal: string;
+  items: SerializedItem[];
+  materials: SerializedItem[];
+};

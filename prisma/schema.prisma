@@ -266,6 +266,8 @@ model Estimate {
   materialTotal  Decimal        @default(0) @map("material_total") @db.Decimal(14, 2)
   discountTotal  Decimal        @default(0) @map("discount_total") @db.Decimal(14, 2)
   grandTotal     Decimal        @default(0) @map("grand_total") @db.Decimal(14, 2)
+  discountKind   String?        @map("discount_kind") @db.VarChar(16)
+  discountValue  Decimal?       @map("discount_value") @db.Decimal(14, 2)
   currency       String         @default("RUB") @db.Char(3)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz()

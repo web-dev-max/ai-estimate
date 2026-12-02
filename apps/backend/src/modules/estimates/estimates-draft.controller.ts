@@ -7,7 +7,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags, ApiParam } from '@nestjs/swagger';
 import { createDraftSchema } from '@ai-smeta/validation';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -76,6 +76,7 @@ export class EstimatesDraftController {
 
   @Get('draft/:conversationId')
   @ApiOperation({ summary: 'Сохранённый черновик диалога' })
+  @ApiParam({ name: 'conversationId', type: String, format: 'uuid' })
   async getDraft(
     @CurrentUser() user: AuthenticatedUser,
     @Param('conversationId') conversationId: string,

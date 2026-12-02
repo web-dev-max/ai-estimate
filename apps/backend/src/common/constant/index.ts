@@ -25,3 +25,8 @@ export const MONEY_MAX = new Prisma.Decimal('999999999999.99');
 export const QUANTITY_MAX = new Prisma.Decimal('99999999999.999');
 export const COEFFICIENT_MIN = new Prisma.Decimal('0.001');
 export const COEFFICIENT_MAX = new Prisma.Decimal('999.999');
+export const ESTIMATE_INCLUDE = {
+  items: { orderBy: { position: 'asc' as const }, include: { unit: true } },
+  materials: { orderBy: { position: 'asc' as const }, include: { unit: true } },
+  location: true,
+};
