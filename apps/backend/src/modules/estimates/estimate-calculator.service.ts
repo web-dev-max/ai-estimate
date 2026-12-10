@@ -17,7 +17,7 @@ import {
   CalculateInput,
   CalculationResult,
 } from './draft.types';
-import { toDecimal, roundMoney } from '../../common/utils/estimatesLineQuestion';
+import { toDecimal, roundMoney } from '../../common/utils/estimate-serializer';
 
 @Injectable()
 export class EstimateCalculatorService {

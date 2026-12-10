@@ -1,5 +1,5 @@
 import { Prisma } from '../src/database/generated/prisma/client';
-import { serializeEstimate } from '../src/common/utils/estimatesLineQuestion';
+import { serializeEstimate } from '../src/common/utils/estimate-serializer';
 
 describe('serializeEstimate', () => {
   it('приводит деньги к двум знакам, количество и коэффициент к трём', () => {

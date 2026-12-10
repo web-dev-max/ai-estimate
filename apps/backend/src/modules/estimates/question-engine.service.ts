@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { DraftLine, DraftQuestion } from './draft.types';
 import { MAX_QUESTIONS } from '../../common/constant';
-import { lineQuestion } from '../../common/utils/estimatesLineQuestion';
+import { lineQuestion } from '../../common/utils/estimate-serializer';
 
 @Injectable()
 export class QuestionEngineService {

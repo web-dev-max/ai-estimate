@@ -7,6 +7,7 @@ import { CatalogMatcherService } from '../src/modules/catalog/catalog-matcher.se
 import { EstimateDraftService } from '../src/modules/estimates/estimate-draft.service';
 import { QuestionEngineService } from '../src/modules/estimates/question-engine.service';
 import { PriceResolverService } from '../src/modules/pricing/price-resolver.service';
+import { UsageQuotaService } from '../src/modules/estimates/usage-quota.service';
 
 const matched = {
   status: 'matched' as const,
@@ -62,6 +63,7 @@ describe('EstimateDraftService', () => {
         { provide: WorkExtractorService, useValue: extractor },
         { provide: CatalogMatcherService, useValue: matcher },
         { provide: PriceResolverService, useValue: prices },
+        { provide: UsageQuotaService, useValue: { assertCanExtract: jest.fn() } }
       ],
     }).compile();
 

@@ -103,6 +103,7 @@ export function serializeEstimate(estimate: SerializedEstimateInput): Serialized
     materialTotal: money(estimate.materialTotal),
     discountTotal: money(estimate.discountTotal),
     grandTotal: money(estimate.grandTotal),
+    discountValue: estimate.discountValue == null ? null : money(estimate.discountValue),
     items: (estimate.items ?? []).map(serializeItem),
     materials: (estimate.materials ?? []).map(serializeItem),
   };

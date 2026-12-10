@@ -12,6 +12,7 @@ import { CatalogMatcherService } from '../catalog/catalog-matcher.service';
 import { PriceResolverService } from '../pricing/price-resolver.service';
 import { QuestionEngineService } from './question-engine.service';
 import type { DraftLine, EstimateDraft } from './draft.types';
+import { UsageQuotaService } from './usage-quota.service';
 
 export interface BuildDraftInput {
   text: string;
@@ -31,9 +32,11 @@ export class EstimateDraftService {
     private readonly matcher: CatalogMatcherService,
     private readonly prices: PriceResolverService,
     private readonly questions: QuestionEngineService,
+    private readonly quota: UsageQuotaService,
   ) {}
 
   async buildDraft(input: BuildDraftInput): Promise<EstimateDraft> {
+    await this.quota.assertCanExtract(input.userId);
     if (input.organizationId) {
       await this.assertOrganizationAccess(input.organizationId, input.userId);
     }

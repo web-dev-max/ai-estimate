@@ -21,10 +21,10 @@ export class AuthService {
     const dataHash = createHash('sha256').update(initData).digest('hex');
     const replayKey = `tg_initdata:${dataHash}`;
 
-    if (await this.redis.exists(replayKey)) {
+    const claimed = await this.redis.setIfAbsent(replayKey, '1', 5 * 60);
+    if (!claimed) {
       throw new UnauthorizedException('initData has already been used');
     }
-    await this.redis.setWithTTL(replayKey, '1', 5 * 60);
 
     const params = new URLSearchParams(initData);
     const userJson = params.get('user');

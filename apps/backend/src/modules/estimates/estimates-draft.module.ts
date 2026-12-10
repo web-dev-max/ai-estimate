@@ -10,6 +10,7 @@ import { QuestionEngineService } from './question-engine.service';
 import { EstimateCalculatorService } from './estimate-calculator.service';
 import { EstimatesController } from './estimates.controller';
 import { EstimatesService } from './estimates.service';
+import { UsageQuotaService } from './usage-quota.service';
 
 @Module({
   imports: [PrismaModule, AiModule, CatalogMatcherModule, PricingModule],
@@ -20,6 +21,7 @@ import { EstimatesService } from './estimates.service';
     EstimateDraftService,
     EstimatesService,
     ConversationStateService,
+    UsageQuotaService
   ],
   exports: [
     EstimateDraftService,
@@ -27,6 +29,7 @@ import { EstimatesService } from './estimates.service';
     EstimatesService,
     ConversationStateService,
     QuestionEngineService,
+    UsageQuotaService
   ],
 })
 export class EstimatesDraftModule {}

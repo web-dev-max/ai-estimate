@@ -167,12 +167,19 @@ export type SerializedItem = Omit<
 /** На выходе items и materials всегда массивы — потребитель не проверяет undefined. */
 export type SerializedEstimate = Omit<
   SerializedEstimateInput,
-  'workTotal' | 'materialTotal' | 'discountTotal' | 'grandTotal' | 'items' | 'materials'
+  | 'workTotal'
+  | 'materialTotal'
+  | 'discountTotal'
+  | 'grandTotal'
+  | 'discountValue'
+  | 'items'
+  | 'materials'
 > & {
   workTotal: string;
   materialTotal: string;
   discountTotal: string;
   grandTotal: string;
+  discountValue: string | null;
   items: SerializedItem[];
   materials: SerializedItem[];
 };
