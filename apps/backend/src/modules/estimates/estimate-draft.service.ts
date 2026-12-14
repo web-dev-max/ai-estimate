@@ -36,10 +36,10 @@ export class EstimateDraftService {
   ) {}
 
   async buildDraft(input: BuildDraftInput): Promise<EstimateDraft> {
-    await this.quota.assertCanExtract(input.userId);
     if (input.organizationId) {
       await this.assertOrganizationAccess(input.organizationId, input.userId);
     }
+    await this.quota.assertCanExtract(input.userId);
 
     const region = await this.resolveRegion(input.regionCode);
     const allowedUnitCodes = await this.matcher.listUnitCodes();

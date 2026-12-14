@@ -1,5 +1,6 @@
 import { Prisma } from "../../database/generated/prisma/client";
 import { ConversationState } from "../../modules/estimates/draft.types";
+import { CommandName } from "../../modules/messengers/messenger.types";
 
 export const MAX_QUESTIONS = 5;
 export const USER_AGENT = 'ai-smeta-backend/0.1';
@@ -30,3 +31,20 @@ export const ESTIMATE_INCLUDE = {
   materials: { orderBy: { position: 'asc' as const }, include: { unit: true } },
   location: true,
 };
+export const HELP = [
+  'Опишите работы текстом — например:',
+  '«укладка плитки в санузле 12 м2 и поставить унитаз»',
+  '',
+  'Команды:',
+  '/estimates — мои сметы',
+  '/cancel — сбросить черновик',
+  '/help — эта подсказка',
+].join('\n');
+export const COMMANDS = new Map<string, CommandName>([
+  ['/start', 'start'],
+  ['/help', 'help'],
+  ['/estimates', 'estimates'],
+  ['/cancel', 'cancel'],
+]);
+export const GREETING = /^(привет|здравствуй(те)?|добрый (день|вечер|утро)|hi|hello|хай|ку)[\s!.?]*$/i;
+export const FAILURE_REPLY = 'Не удалось обработать сообщение. Попробуйте ещё раз.';

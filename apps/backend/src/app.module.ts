@@ -9,6 +9,7 @@ import { UsersModule } from './modules/users/users.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { EstimatesDraftModule } from './modules/estimates/estimates-draft.module';
 import { CatalogMatcherModule } from './modules/catalog/catalog-matcher.module';
+import { MessengerModule } from './modules/messengers/messenger.module';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { CatalogMatcherModule } from './modules/catalog/catalog-matcher.module';
     UsersModule,
     CatalogModule,
     EstimatesDraftModule,
-    CatalogMatcherModule
+    CatalogMatcherModule,
+    MessengerModule
   ],
 })
 export class AppModule {}
