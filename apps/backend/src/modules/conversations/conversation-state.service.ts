@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../database/generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
-import type { ConversationState } from './draft.types';
+import type { ConversationState } from '../estimates/draft/draft.types';
 import { EMPTY_CONVERSATION_STATE } from '../../common/constant';
 
 @Injectable()
@@ -52,6 +52,17 @@ export class ConversationStateService {
       where: { id: conversationId },
       data: { state: state as unknown as Prisma.InputJsonValue },
     });
+  }
+
+  /** Последний диалог пользователя или новый — иначе памяти не будет. */
+  async ensureActive(userId: string): Promise<string> {
+    const existing = await this.prisma.conversation.findFirst({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true },
+    });
+    if (existing) return existing.id;
+    return this.ensure(userId);
   }
 
   async appendMessage(params: {

@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface';
-import { ConversationStateService } from './conversation-state.service';
+import { ConversationStateService } from '../conversations/conversation-state.service';
 import { EstimateDraftService } from './estimate-draft.service';
 import { CreateDraftDto } from './dto';
 

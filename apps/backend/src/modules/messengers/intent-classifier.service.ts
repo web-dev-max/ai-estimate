@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { MessengerIntent } from './messenger.types';
-import { COMMANDS, GREETING } from '../../common/constant';
+import { COMMANDS, GREETING, SUMMARY_ASK, SUMMARY_TOPIC } from '../../common/constant';
 
 @Injectable()
 export class IntentClassifierService {
@@ -15,6 +15,10 @@ export class IntentClassifierService {
     if (text.startsWith('/')) {
       const token = text.split(/\s+/)[0].toLowerCase().replace(/@.+$/, '');
       return { kind: 'command', name: COMMANDS.get(token) ?? 'help' };
+    }
+
+    if (SUMMARY_ASK.test(text) && SUMMARY_TOPIC.test(text)) {
+      return { kind: 'summary' };
     }
 
     if (text.length < 5 || GREETING.test(text)) {

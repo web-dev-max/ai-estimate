@@ -16,6 +16,7 @@ const services = [
 
 const aliases = [
   { alias: 'кафель', serviceId: 's-tile' },
+  { alias: 'плитка', serviceId: 's-tile' },
   { alias: 'плитка на пол', serviceId: 's-tile' },
   { alias: 'шпаклёвка', serviceId: 's-putty' },
   { alias: 'унитаз', serviceId: 's-toilet' },
@@ -63,6 +64,19 @@ describe('CatalogMatcherService', () => {
   it('находит по многословному алиасу', async () => {
     const result = await matcher.match('плитка на пол');
     expect(result.status).toBe('matched');
+  });
+
+  it('находит работу, когда мастер добавил помещение', async () => {
+    const result = await matcher.match('плитка в санузле');
+    expect(result.status).toBe('matched');
+    if (result.status === 'matched') {
+      expect(result.serviceCode).toBe('tile_install');
+    }
+  });
+
+  it('не путает работы при двух покрытых фразах', async () => {
+    const result = await matcher.match('плитка и унитаз');
+    expect(result.status).toBe('ambiguous');
   });
 
   it('нормализует ё и регистр', async () => {

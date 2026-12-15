@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ConversationStateService } from '../src/modules/estimates/conversation-state.service';
+import { ConversationStateService } from '../src/modules/conversations/conversation-state.service';
 import { EstimateDraftService } from '../src/modules/estimates/estimate-draft.service';
 import { EstimatesDraftController } from '../src/modules/estimates/estimates-draft.controller';
 

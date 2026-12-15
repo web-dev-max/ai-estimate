@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
-import { diceSimilarity, normalizePhrase, unitsCompatible } from '../../common/utils/catalogMatcher';
-import { AMBIGUITY_GAP, CACHE_TTL_MS, MATCH_THRESHOLD } from '../../common/constant';
+import { containsWholePhrase, diceSimilarity, normalizePhrase, unitsCompatible } from '../../common/utils/catalogMatcher';
+import { AMBIGUITY_GAP, CACHE_TTL_MS, CONTAINMENT_SCORE, MATCH_THRESHOLD } from '../../common/constant';
 import { CatalogEntry, MatchOutcome, CatalogCache } from './interface';
 
 @Injectable()
@@ -58,6 +58,11 @@ export class CatalogMatcherService {
     return this.cache;
   }
 
+  async unitName(code: string): Promise<string | null> {
+    const { unitNameByCode } = await this.load();
+    return unitNameByCode.get(code) ?? null;
+  }
+
   async listUnitCodes(): Promise<string[]> {
     const units = await this.prisma.unit.findMany({
       select: { code: true },
@@ -76,7 +81,10 @@ export class CatalogMatcherService {
       .map((entry) => {
         let best = 0;
         for (const phrase of entry.phrases) {
-          const score = diceSimilarity(normalized, phrase);
+          const dice = diceSimilarity(normalized, phrase);
+          const score = containsWholePhrase(normalized, phrase)
+            ? Math.max(CONTAINMENT_SCORE, dice)
+            : dice;
           if (score > best) best = score;
         }
         return { entry, score: best };

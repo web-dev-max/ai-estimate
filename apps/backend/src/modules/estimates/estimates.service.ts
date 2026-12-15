@@ -13,8 +13,8 @@ import type {
 } from '@ai-smeta/validation';
 import { PrismaService } from '../../database/prisma.service';
 import { PriceResolverService } from '../pricing/price-resolver.service';
-import { ConversationStateService } from './conversation-state.service';
-import type { Decimalish, DiscountInput, DraftLine, ItemSourceValue } from './draft.types';
+import { ConversationStateService } from '../conversations/conversation-state.service';
+import type { Decimalish, DiscountInput, DraftLine, ItemSourceValue } from './draft/draft.types';
 import { EstimateDraftService } from './estimate-draft.service';
 import { EstimateCalculatorService } from './estimate-calculator.service';
 import { PriceSource } from '../pricing/interface';

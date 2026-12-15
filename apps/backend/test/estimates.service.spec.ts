@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { Test } from '@nestjs/testing';
 import { Prisma } from '../src/database/generated/prisma/client';
 import { PrismaService } from '../src/database/prisma.service';
-import { ConversationStateService } from '../src/modules/estimates/conversation-state.service';
+import { ConversationStateService } from '../src/modules/conversations/conversation-state.service';
 import { EstimateCalculatorService } from '../src/modules/estimates/estimate-calculator.service';
 import { EstimateDraftService } from '../src/modules/estimates/estimate-draft.service';
 import { EstimatesService } from '../src/modules/estimates/estimates.service';

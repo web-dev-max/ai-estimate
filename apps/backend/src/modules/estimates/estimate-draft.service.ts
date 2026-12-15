@@ -11,8 +11,8 @@ import { WorkExtractorService } from '../ai/work-extractor.service';
 import { CatalogMatcherService } from '../catalog/catalog-matcher.service';
 import { PriceResolverService } from '../pricing/price-resolver.service';
 import { QuestionEngineService } from './question-engine.service';
-import type { DraftLine, EstimateDraft } from './draft.types';
 import { UsageQuotaService } from './usage-quota.service';
+import type { DraftLine, EstimateDraft } from './draft/draft.types';
 
 export interface BuildDraftInput {
   text: string;
@@ -20,6 +20,8 @@ export interface BuildDraftInput {
   organizationId?: string | null;
   regionCode?: string | null;
   conversationId?: string | null;
+  previousDraft?: EstimateDraft | null;
+  previousText?: string | null;
 }
 
 @Injectable()
@@ -50,11 +52,14 @@ export class EstimateDraftService {
       regionName: region?.name ?? null,
       userId: input.userId,
       conversationId: input.conversationId,
+      previousText: input.previousText ?? null,
     });
 
     const lines: DraftLine[] = [];
     for (const item of extraction.items) {
-      lines.push(await this.buildLine(item, input, region?.id ?? null));
+      lines.push(
+        await this.buildLine(item, input, region?.id ?? null, input.previousDraft ?? null),
+      );
     }
 
     const pricedTotal = lines
@@ -62,7 +67,7 @@ export class EstimateDraftService {
       .reduce((sum, line) => sum.plus(line.total as string), new Prisma.Decimal(0));
 
     this.logger.log(
-      `draft: ${lines.length} строк, ${lines.filter((l) => l.status === 'priced').length} с ценой`,
+      `draft: ${lines.length} lines, ${lines.filter((l) => l.status === 'priced').length} priced`,
     );
 
     return {
@@ -80,11 +85,13 @@ export class EstimateDraftService {
     item: ExtractedItem,
     input: BuildDraftInput,
     regionId: string | null,
+    previous: EstimateDraft | null,
   ): Promise<DraftLine> {
     const base: DraftLine = {
       serviceQuery: item.serviceQuery,
       quantity: item.quantity,
       requestedUnitCode: item.unitCode,
+      requestedUnitName: item.unitCode ? await this.matcher.unitName(item.unitCode) : null,
       confidence: item.confidence,
       status: 'unmatched',
     };
@@ -113,18 +120,28 @@ export class EstimateDraftService {
       serviceName: outcome.serviceName,
       unitId: outcome.unitId,
       unitCode: outcome.unitCode,
-      matchScore: outcome.score,
-      status: 'needs_quantity',
       unitName: outcome.unitName,
       requestedUnitName: outcome.requestedUnitName,
+      matchScore: outcome.score,
+      status: 'needs_quantity',
     };
 
-    if (item.quantity === null) {
+    // Объём, названный раньше по той же услуге, не переспрашиваем.
+    const inherited =
+      previous?.lines.find(
+        (line) => line.serviceId === outcome.serviceId && line.quantity != null,
+      )?.quantity ?? null;
+
+    const quantity = item.quantity ?? inherited;
+
+    if (quantity === null) {
       return matched;
     }
 
+    const withQuantity: DraftLine = { ...matched, quantity };
+
     if (outcome.unitMismatch) {
-      return { ...matched, status: 'needs_unit' };
+      return { ...withQuantity, status: 'needs_unit' };
     }
 
     const resolved = await this.prices.resolve(outcome.serviceId, outcome.unitId, {
@@ -134,17 +151,17 @@ export class EstimateDraftService {
     });
 
     if (!resolved.found || !resolved.price) {
-      return { ...matched, status: 'no_price' };
+      return { ...withQuantity, status: 'no_price' };
     }
 
     return {
-      ...matched,
+      ...withQuantity,
       status: 'priced',
       price: resolved.price.toFixed(2),
       currency: resolved.currency ?? 'RUB',
       source: resolved.source,
       priceListItemId: resolved.priceListItemId,
-      total: resolved.price.mul(item.quantity).toFixed(2),
+      total: resolved.price.mul(quantity).toFixed(2),
     };
   }
 

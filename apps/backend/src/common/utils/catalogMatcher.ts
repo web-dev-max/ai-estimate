@@ -1,3 +1,5 @@
+import { MIN_CONTAINMENT_LENGTH, VOWELS } from "../constant";
+
 export function normalizePhrase(input: string): string {
   return input
     .toLowerCase()
@@ -14,6 +16,23 @@ export function bigrams(text: string): Set<string> {
     result.add(padded.slice(i, i + 2));
   }
   return result;
+}
+
+/** Срезаем падежные окончания: плитки→плитк, ванна/ванны→ванн. */
+function stem(word: string): string {
+  if (word.length < 5) return word;
+  let end = word.length;
+  while (end > 4 && VOWELS.includes(word[end - 1])) end -= 1;
+  return word.slice(0, end);
+}
+
+export function containsWholePhrase(query: string, phrase: string): boolean {
+  if (phrase.length < MIN_CONTAINMENT_LENGTH) return false;
+  const queryWords = new Set(query.split(' ').map(stem));
+  return phrase
+    .split(' ')
+    .map(stem)
+    .every((word) => queryWords.has(word));
 }
 
 export function diceSimilarity(a: string, b: string): number {

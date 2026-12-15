@@ -25,10 +25,21 @@ export interface UpdateBatch {
   nextCursor: string | null;
 }
 
+export interface MessageTarget {
+  chatId: string;
+  chatType: MessengerChatType;
+  peerUserId: string;
+}
+
+export interface OutgoingMessage extends MessageTarget {
+  text: string;
+}
+
 export interface MessengerAdapter {
   readonly provider: MessengerProvider;
   fetchUpdates(cursor: string | null): Promise<UpdateBatch>;
   sendMessage(message: OutgoingMessage): Promise<void>;
+  sendTyping?(target: MessageTarget): Promise<void>;
 }
 
 export const MESSENGER_ADAPTERS = Symbol('MESSENGER_ADAPTERS');
@@ -37,5 +48,6 @@ export type CommandName = 'start' | 'help' | 'estimates' | 'cancel';
 
 export type MessengerIntent =
   | { kind: 'command'; name: CommandName }
+  | { kind: 'summary' }
   | { kind: 'estimate'; text: string }
   | { kind: 'smalltalk' };

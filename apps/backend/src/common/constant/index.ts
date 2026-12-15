@@ -1,5 +1,5 @@
 import { Prisma } from "../../database/generated/prisma/client";
-import { ConversationState } from "../../modules/estimates/draft.types";
+import { ConversationState } from "../../modules/estimates/draft/draft.types";
 import { CommandName } from "../../modules/messengers/messenger.types";
 
 export const MAX_QUESTIONS = 5;
@@ -16,7 +16,8 @@ export const EMPTY_CONVERSATION_STATE: ConversationState = {
   organizationId: null,
   lastUserText: null,
 };
-
+export const CONTAINMENT_SCORE = 0.9;
+export const MIN_CONTAINMENT_LENGTH = 4;
 export const HALF_UP = Prisma.Decimal.ROUND_HALF_UP;
 export const MONEY_DP = 2;
 export const QUANTITY_DP = 3;
@@ -32,19 +33,25 @@ export const ESTIMATE_INCLUDE = {
   location: true,
 };
 export const HELP = [
-  'Опишите работы текстом — например:',
-  '«укладка плитки в санузле 12 м2 и поставить унитаз»',
+  'Я Сметыч. Считаю сметы, пока вы работаете.',
   '',
-  'Команды:',
-  '/estimates — мои сметы',
-  '/cancel — сбросить черновик',
+  'Напишите работы так, как сказали бы вслух:',
+  '«плитка в санузле 12 м2 и установка ванны»',
+  '',
+  'Пришлю позиции с ценами и итогом. Не хватит объёма — спрошу, выдумывать не буду.',
+  '',
+  '/est — мои сметы',
+  '/cancel — начать заново',
   '/help — эта подсказка',
 ].join('\n');
 export const COMMANDS = new Map<string, CommandName>([
   ['/start', 'start'],
   ['/help', 'help'],
-  ['/estimates', 'estimates'],
+  ['/est', 'estimates'],
   ['/cancel', 'cancel'],
 ]);
 export const GREETING = /^(привет|здравствуй(те)?|добрый (день|вечер|утро)|hi|hello|хай|ку)[\s!.?]*$/i;
 export const FAILURE_REPLY = 'Не удалось обработать сообщение. Попробуйте ещё раз.';
+export const VOWELS = 'аеёиоуыэюя';
+export const SUMMARY_ASK = /сколько|итог|сумм|стоимост/i;
+export const SUMMARY_TOPIC = /стоимост|сумм|итог|всего|всё|выйдет|вышло|получилось/i;

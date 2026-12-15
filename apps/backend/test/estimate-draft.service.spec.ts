@@ -34,7 +34,7 @@ const item = (overrides: Record<string, unknown> = {}) => ({
 describe('EstimateDraftService', () => {
   let service: EstimateDraftService;
   let extractor: { extract: jest.Mock };
-  let matcher: { match: jest.Mock; listUnitCodes: jest.Mock };
+  let matcher: { match: jest.Mock; listUnitCodes: jest.Mock; unitName: jest.Mock };
   let prices: { resolve: jest.Mock };
   let prisma: { region: { findUnique: jest.Mock } };
 
@@ -43,6 +43,7 @@ describe('EstimateDraftService', () => {
     matcher = {
       match: jest.fn().mockResolvedValue(matched),
       listUnitCodes: jest.fn().mockResolvedValue(['m2', 'm_p', 'pcs']),
+      unitName: jest.fn().mockResolvedValue(null),
     };
     prices = {
       resolve: jest.fn().mockResolvedValue({
@@ -146,6 +147,45 @@ describe('EstimateDraftService', () => {
       regionId: 'r-77',
     });
     expect(draft.regionName).toBe('Москва');
+  });
+
+  it('не переспрашивает объём, названный раньше', async () => {
+    extractor.extract.mockResolvedValue({
+      items: [item({ quantity: null })],
+      questions: [],
+    });
+
+    const draft = await service.buildDraft({
+      text: 'плитка будет в ванной',
+      userId: 'user-1',
+      previousDraft: {
+        lines: [
+          {
+            serviceQuery: 'укладка плитки',
+            serviceId: 's-tile',
+            serviceName: 'Укладка плитки',
+            unitId: 'u-m2',
+            unitCode: 'm2',
+            quantity: 24,
+            price: '1350.00',
+            total: '32400.00',
+            confidence: 1,
+            status: 'priced',
+          },
+        ],
+        questions: [],
+        pricedTotal: '32400.00',
+        currency: 'RUB',
+        hasGaps: false,
+        regionCode: null,
+        regionName: null,
+      },
+    });
+
+    expect(draft.lines[0].quantity).toBe(24);
+    expect(draft.lines[0].status).toBe('priced');
+    expect(draft.lines[0].total).toBe('32400.00');
+    expect(prices.resolve).toHaveBeenCalledTimes(1);
   });
 
   it('отклоняет неизвестный код региона', async () => {

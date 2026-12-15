@@ -1,13 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
-import { ConversationStateService } from '../estimates/conversation-state.service';
+import { ConversationStateService } from '../conversations/conversation-state.service';
 import { EstimateDraftService } from '../estimates/estimate-draft.service';
 import { EstimatesService } from '../estimates/estimates.service';
-import { formatDraftReply, helpText } from '../../common/utils/draft-reply';
+import { formatDraftReply, formatSummaryReply, helpText } from '../estimates/draft/draft-reply';
 import { IntentClassifierService } from './intent-classifier.service';
-import type { IncomingMessage, MessengerAdapter } from './messenger.types';
+import type { IncomingMessage, MessengerAdapter, MessengerIntent } from './messenger.types';
 import { UpdateDedupService } from './update-dedup.service';
 import { FAILURE_REPLY } from '../../common/constant';
+import { mergeDrafts } from '../estimates/draft/draft-merge';
 
 @Injectable()
 export class MessengerDispatcherService {
@@ -24,34 +25,47 @@ export class MessengerDispatcherService {
 
   async handle(adapter: MessengerAdapter, message: IncomingMessage): Promise<void> {
     if (!(await this.dedup.claim(adapter.provider, message.updateId))) {
+      this.logger.log(`duplicate skipped: ${adapter.provider}:${message.updateId}`);
       return;
     }
 
+    const started = Date.now();
+    const target = {
+      chatId: message.chatId,
+      chatType: message.chatType,
+      peerUserId: message.externalUserId,
+    };
+
     try {
       const userId = await this.resolveUser(message);
-      const text = await this.buildReply(userId, message.text);
-      await adapter.sendMessage({
-        chatId: message.chatId,
-        chatType: message.chatType,
-        peerUserId: message.externalUserId,
-        text,
-      });
+      const intent = this.intent.classify(message.text);
+      let typing: NodeJS.Timeout | undefined;
+
+      if (intent.kind === 'estimate') {
+        await adapter.sendTyping?.(target).catch(() => undefined);
+        typing = setInterval(() => {
+          void adapter.sendTyping?.(target).catch(() => undefined);
+        }, 4_000);
+      }
+
+      try {
+        const text = await this.buildReply(userId, intent);
+        await adapter.sendMessage({ ...target, text });
+        this.logger.log(
+          `handled ${adapter.provider}:${message.updateId} user=${userId} in ${Date.now() - started}ms`,
+        );
+      } finally {
+        if (typing) clearInterval(typing);
+      }
     } catch (error) {
       this.logger.error(`dispatch failed: ${String(error)}`);
       await adapter
-        .sendMessage({
-          chatId: message.chatId,
-          chatType: message.chatType,
-          peerUserId: message.externalUserId,
-          text: FAILURE_REPLY
-        })
+        .sendMessage({ ...target, text: FAILURE_REPLY })
         .catch(() => undefined);
     }
   }
 
-  private async buildReply(userId: string, raw: string): Promise<string> {
-    const intent = this.intent.classify(raw);
-
+  private async buildReply(userId: string, intent: MessengerIntent): Promise<string> {
     if (intent.kind === 'smalltalk') return helpText();
 
     if (intent.kind === 'command') {
@@ -60,11 +74,12 @@ export class MessengerDispatcherService {
       return helpText();
     }
 
-    const state = await this.conversations.read(
-      await this.conversations.ensure(userId),
-      userId,
-    );
-    const conversationId = await this.conversations.ensure(userId);
+    const conversationId = await this.conversations.ensureActive(userId);
+    const state = await this.conversations.read(conversationId, userId);
+
+    if (intent.kind === 'summary') {
+      return formatSummaryReply(state.draft);
+    }
 
     const draft = await this.drafts.buildDraft({
       text: intent.text,
@@ -72,11 +87,25 @@ export class MessengerDispatcherService {
       organizationId: state.organizationId,
       regionCode: state.regionCode,
       conversationId,
+      previousDraft: state.draft,
+      previousText: state.lastUserText,
     });
 
+    const merged = mergeDrafts(state.draft, draft);
+    const hadDraft = (state.draft?.lines.length ?? 0) > 0;
+    const prefix = !hadDraft
+      ? ''
+      : merged.added > 0
+        ? 'Добавил.\n'
+        : merged.updated > 0
+          ? 'Обновил.\n'
+          : '';
+
+    const reply = prefix + formatDraftReply(merged.draft);
+
     await this.conversations.save(conversationId, userId, {
-      draft,
-      regionCode: state.regionCode,
+      draft: merged.draft,
+      regionCode: merged.draft.regionCode,
       organizationId: state.organizationId,
       lastUserText: intent.text,
     });
@@ -90,12 +119,17 @@ export class MessengerDispatcherService {
     await this.conversations.appendMessage({
       conversationId,
       role: 'assistant',
-      content: formatDraftReply(draft),
+      content: reply,
       messageType: 'estimate_draft',
-      metadata: { hasGaps: draft.hasGaps, questions: draft.questions.length },
+      metadata: {
+        hasGaps: merged.draft.hasGaps,
+        questions: merged.draft.questions.length,
+        added: merged.added,
+        updated: merged.updated,
+      },
     });
 
-    return formatDraftReply(draft);
+    return reply;
   }
 
   private async listEstimates(userId: string): Promise<string> {
@@ -109,7 +143,7 @@ export class MessengerDispatcherService {
   }
 
   private async cancelDraft(userId: string): Promise<string> {
-    const conversationId = await this.conversations.ensure(userId);
+    const conversationId = await this.conversations.ensureActive(userId);
     await this.conversations.save(conversationId, userId, {
       draft: null,
       regionCode: null,

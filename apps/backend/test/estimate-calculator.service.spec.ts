@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { EstimateCalculatorService } from '../src/modules/estimates/estimate-calculator.service';
-import { Numeric } from '../src/modules/estimates/draft.types';
+import { Numeric } from '../src/modules/estimates/draft/draft.types';
 
 describe('EstimateCalculatorService', () => {
   const calc = new EstimateCalculatorService();

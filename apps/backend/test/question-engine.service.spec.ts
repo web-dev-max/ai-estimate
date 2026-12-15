@@ -1,4 +1,4 @@
-import { DraftLine } from '../src/modules/estimates/draft.types';
+import { DraftLine } from '../src/modules/estimates/draft/draft.types';
 import { QuestionEngineService } from '../src/modules/estimates/question-engine.service';
 
 const line = (overrides: Partial<DraftLine>): DraftLine => ({

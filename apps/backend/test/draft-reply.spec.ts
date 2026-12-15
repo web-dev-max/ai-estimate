@@ -1,6 +1,6 @@
 
-import { formatDraftReply } from '../src/common/utils/draft-reply';
-import type { EstimateDraft } from '../src/modules/estimates/draft.types';
+import { formatDraftReply } from '../src/modules/estimates/draft/draft-reply';
+import type { EstimateDraft } from '../src/modules/estimates/draft/draft.types';
 
 const draft = (overrides: Partial<EstimateDraft> = {}): EstimateDraft => ({
   lines: [],

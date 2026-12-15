@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
-
-import type { DraftLine, DraftQuestion } from './draft.types';
 import { MAX_QUESTIONS } from '../../common/constant';
 import { lineQuestion } from '../../common/utils/estimate-serializer';
+import type { DraftLine, DraftQuestion } from './draft/draft.types';
 
 @Injectable()
 export class QuestionEngineService {
@@ -12,11 +11,15 @@ export class QuestionEngineService {
       return question ? [question] : [];
     });
 
-    const fromModel: DraftQuestion[] = modelQuestions.map((text) => ({
-      code: 'model',
-      itemIndex: null,
-      text,
-    }));
+    // Вопросы модели — только когда своих нет: иначе они дублируют наши.
+    const fromModel: DraftQuestion[] =
+      fromLines.length === 0
+        ? modelQuestions.map((text) => ({
+            code: 'model',
+            itemIndex: null,
+            text,
+          }))
+        : [];
 
     const byKey = new Map<string, DraftQuestion>();
     for (const question of [...fromLines, ...fromModel]) {

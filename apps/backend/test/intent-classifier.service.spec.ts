@@ -3,11 +3,8 @@ import { IntentClassifierService } from "../src/modules/messengers/intent-classi
 describe('IntentClassifierService', () => {
   const classifier = new IntentClassifierService();
 
-  it('распознаёт команду', () => {
-    expect(classifier.classify('/estimates')).toEqual({
-      kind: 'command',
-      name: 'estimates',
-    });
+  it('понимает короткую команду /est', () => {
+    expect(classifier.classify('/est')).toEqual({ kind: 'command', name: 'estimates' });
   });
 
   it('срезает упоминание бота в команде', () => {

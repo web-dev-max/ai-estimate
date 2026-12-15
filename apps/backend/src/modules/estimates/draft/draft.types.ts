@@ -1,5 +1,5 @@
-import { Prisma } from '../../database/generated/prisma/client';
-import type { PriceSource } from '../pricing/interface';
+import { Prisma } from '../../../database/generated/prisma/client';
+import type { PriceSource } from '../../pricing/interface';
 
 export type DraftLineStatus =
   | 'priced'
@@ -67,6 +67,8 @@ export interface BuildDraftInput {
   organizationId?: string | null;
   regionCode?: string | null;
   conversationId?: string | null;
+  previousDraft?: EstimateDraft | null;
+  previousText?: string | null;
 }
 
 export interface ConversationState {

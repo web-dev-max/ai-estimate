@@ -16,7 +16,7 @@ import {
   DiscountInput,
   CalculateInput,
   CalculationResult,
-} from './draft.types';
+} from './draft/draft.types';
 import { toDecimal, roundMoney } from '../../common/utils/estimate-serializer';
 
 @Injectable()

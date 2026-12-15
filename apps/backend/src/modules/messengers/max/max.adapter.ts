@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   IncomingMessage,
+  MessageTarget,
   MessengerAdapter,
   MessengerChatType,
   OutgoingMessage,
@@ -62,6 +63,29 @@ export class MaxAdapter implements MessengerAdapter {
   constructor(config: ConfigService) {
     this.token = config.get<string>('MAX_BOT_TOKEN') ?? '';
     this.baseUrl = config.get<string>('MAX_API_URL') ?? 'https://platform-api2.max.ru';
+  }
+
+  async sendTyping(target: MessageTarget): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/chats/${target.chatId}/actions`, {
+      method: 'POST',
+      headers: {
+        Authorization: this.token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ action: 'typing_on' }),
+      signal: AbortSignal.timeout(8_000),
+    });
+
+    const raw = await res.text();
+    if (!res.ok) {
+      this.logger.warn(`typing_on http ${res.status}: ${raw.slice(0, 200)}`);
+      return;
+    }
+    const json = JSON.parse(raw) as { success?: boolean; code?: string };
+    if (json.success === false) {
+      this.logger.warn(`typing_on rejected: ${json.code ?? 'unknown'}`);
+    }
   }
 
   async fetchUpdates(cursor: string | null): Promise<UpdateBatch> {

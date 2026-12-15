@@ -17,6 +17,7 @@ export interface ExtractInput {
   regionName?: string | null;
   userId?: string | null;
   conversationId?: string | null;
+  previousText?: string | null;
 }
 
 @Injectable()
@@ -54,7 +55,7 @@ export class WorkExtractorService {
       });
 
       this.logger.log(
-        `extraction ok: ${result.data.items.length} работ, resolved model ${result.model}`,
+        `extraction ok: ${result.data.items.length} items, resolved model ${result.model}`,
       );
 
       return result.data;
