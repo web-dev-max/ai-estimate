@@ -8,9 +8,10 @@ import { MessengerDispatcherService } from './messenger-dispatcher.service';
 import { MESSENGER_ADAPTERS, type MessengerAdapter } from './messenger.types';
 import { PollingRunner } from './polling.runner';
 import { UpdateDedupService } from './update-dedup.service';
+import { CatalogMatcherModule } from '../catalog/catalog-matcher.module';
 
 @Module({
-  imports: [PrismaModule, EstimatesDraftModule, RedisModule],
+  imports: [PrismaModule, EstimatesDraftModule, RedisModule, CatalogMatcherModule],
   providers: [
     UpdateDedupService,
     IntentClassifierService,

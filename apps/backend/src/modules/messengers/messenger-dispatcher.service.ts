@@ -9,6 +9,8 @@ import type { IncomingMessage, MessengerAdapter, MessengerIntent } from './messe
 import { UpdateDedupService } from './update-dedup.service';
 import { FAILURE_REPLY } from '../../common/constant';
 import { mergeDrafts } from '../estimates/draft/draft-merge';
+import { applyManualPrice, findLineIndex, UnitInfo } from '../estimates/draft/draft-edit';
+import { CatalogMatcherService } from '../catalog/catalog-matcher.service';
 
 @Injectable()
 export class MessengerDispatcherService {
@@ -21,6 +23,7 @@ export class MessengerDispatcherService {
     private readonly conversations: ConversationStateService,
     private readonly drafts: EstimateDraftService,
     private readonly estimates: EstimatesService,
+    private readonly matcher: CatalogMatcherService,
   ) {}
 
   async handle(adapter: MessengerAdapter, message: IncomingMessage): Promise<void> {
@@ -65,6 +68,76 @@ export class MessengerDispatcherService {
     }
   }
 
+  private async applyPrice(
+    userId: string,
+    intent: { work: string; price: string; unitCode?: string },
+  ): Promise<string> {
+    const conversationId = await this.conversations.ensureActive(userId);
+    const state = await this.conversations.read(conversationId, userId);
+
+    if (!state.draft || state.draft.lines.length === 0) {
+      return 'Сметы пока нет. Сначала опишите работы текстом.';
+    }
+
+    const outcome = await this.matcher.match(intent.work);
+    const serviceId = outcome.status === 'matched' ? outcome.serviceId : null;
+    const index = findLineIndex(state.draft, serviceId, intent.work);
+
+    if (index < 0) {
+      return `Не нашёл в смете работу «${intent.work}». Напишите название как в списке.`;
+    }
+
+    const line = state.draft.lines[index];
+    let unit: UnitInfo | undefined;
+
+    if (!line.unitId) {
+      const code = intent.unitCode ?? line.requestedUnitCode;
+      if (!code) {
+        return `Укажите единицу: цена ${intent.work} ${intent.price} шт`;
+      }
+      const found = await this.matcher.unitByCode(code);
+      if (!found) {
+        return `Не понял единицу «${code}». Напишите: шт, м2, м.п., час.`;
+      }
+      unit = found;
+    }
+
+    const updated = applyManualPrice(state.draft, index, intent.price, unit);
+
+    await this.conversations.save(conversationId, userId, {
+      ...state,
+      draft: updated,
+      lastUserText: `цена ${intent.work} ${intent.price}`,
+    });
+
+    return `Поставил вашу цену.\n${formatDraftReply(updated)}`;
+  }
+
+  private async applyRegion(userId: string, query: string): Promise<string> {
+    const stem = query.toLowerCase().replace(/ё/g, 'е').replace(/[аеёиоуыэюя]+$/u, '');
+    const candidates = await this.prisma.region.findMany({
+      where: { name: { startsWith: stem.length >= 4 ? stem : query, mode: 'insensitive' } },
+      select: { code: true, name: true },
+      take: 5,
+    });
+
+    if (candidates.length === 0) {
+      return `Не нашёл регион «${query}». Напишите город, например: я в Краснодаре`;
+    }
+
+    const region = candidates.sort((a, b) => a.name.length - b.name.length)[0];
+    const conversationId = await this.conversations.ensureActive(userId);
+    const state = await this.conversations.read(conversationId, userId);
+
+    await this.conversations.save(conversationId, userId, {
+      ...state,
+      regionCode: region.code,
+      lastUserText: `я в ${query}`,
+    });
+
+    return `Регион: ${region.name}. Пришлите работы заново — пересчитаю по местным ценам.`;
+  }
+
   private async buildReply(userId: string, intent: MessengerIntent): Promise<string> {
     if (intent.kind === 'smalltalk') return helpText();
 
@@ -73,6 +146,9 @@ export class MessengerDispatcherService {
       if (intent.name === 'cancel') return this.cancelDraft(userId);
       return helpText();
     }
+
+    if (intent.kind === 'price') return this.applyPrice(userId, intent);
+    if (intent.kind === 'region') return this.applyRegion(userId, intent.query);
 
     const conversationId = await this.conversations.ensureActive(userId);
     const state = await this.conversations.read(conversationId, userId);

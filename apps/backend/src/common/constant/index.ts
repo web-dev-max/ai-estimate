@@ -55,3 +55,12 @@ export const FAILURE_REPLY = 'Не удалось обработать сооб�
 export const VOWELS = 'аеёиоуыэюя';
 export const SUMMARY_ASK = /сколько|итог|сумм|стоимост/i;
 export const SUMMARY_TOPIC = /стоимост|сумм|итог|всего|всё|выйдет|вышло|получилось/i;
+export const PRICE_CMD = /^цена\s+(.+?)\s+(\d+(?:[.,]\d+)?)(?:\s+([а-яёa-z².]+))?\s*$/i;
+export const REGION_CMD = /^(?:я\s+в|мы\s+в|регион|город)\s+(.+)$/i;
+export const SOURCE_LABEL: Record<string, string> = {
+  personal: 'ваш прайс',
+  organization: 'прайс бригады',
+  manual: 'ваша цена',
+  system_regional: 'ориентир',
+  system_national: 'ориентир РФ',
+};

@@ -50,4 +50,6 @@ export type MessengerIntent =
   | { kind: 'command'; name: CommandName }
   | { kind: 'summary' }
   | { kind: 'estimate'; text: string }
-  | { kind: 'smalltalk' };
+  | { kind: 'smalltalk' }
+  | { kind: 'price'; work: string; price: string; unitCode?: string }
+  | { kind: 'region'; query: string };

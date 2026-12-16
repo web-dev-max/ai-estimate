@@ -1,5 +1,5 @@
 import type { EstimateDraft } from './draft.types';
-import { HELP } from '../../../common/constant';
+import { HELP, SOURCE_LABEL } from '../../../common/constant';
 
 export function helpText(): string {
   return HELP;
@@ -10,11 +10,13 @@ export function formatSummaryReply(draft: EstimateDraft | null): string {
     return 'Смета пока пустая. Опишите работы текстом — посчитаю.';
   }
 
-  const rows = draft.lines.map((line, index) => {
+  const rows = draft.lines.map((line, index, unit) => {
     const title = line.serviceName ?? line.serviceQuery;
-    return line.status === 'priced'
-      ? `${index + 1}. ${title} — ${line.total} ₽`
-      : `${index + 1}. ${title} — без цены`;
+    if (line.status === 'priced') {
+      const label = line.source ? SOURCE_LABEL[line.source] : undefined;
+      const mark = label ? ` (${label})` : '';
+      return `${index + 1}. ${title} — ${line.quantity} ${unit} × ${line.price} = ${line.total} ₽${mark}`;
+    }
   });
 
   return [
@@ -57,6 +59,16 @@ export function formatDraftReply(draft: EstimateDraft): string {
   if (draft.questions.length > 0) {
     parts.push('', 'Уточните:');
     parts.push(...draft.questions.map((question) => `— ${question.text}`));
+  }
+
+  if (draft.lines.some((l) => l.source?.startsWith('system_'))) {
+    parts.push('', '«ориентир» — справочная цена. Поправить: цена плитки 1800');
+  }
+  if (draft.lines.some((l) => l.status === 'unmatched')) {
+    parts.push('Нет в справочнике? Напишите: цена холодильника 3000 шт');
+  }
+  if (!draft.regionCode) {
+    parts.push('Город не указан, цены по РФ. Напишите: я в Краснодаре');
   }
 
   return parts.join('\n');
